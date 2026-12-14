@@ -1,8 +1,8 @@
 # Throttle
-[![release](https://img.shields.io/github/v/release/FrancescoCoding/Throttle)](https://github.com/FrancescoCoding/Throttle/releases)
+[![release](https://img.shields.io/github/v/release/TTLLSSFF/Throttle)](https://github.com/TTLLSSFF/Throttle/releases)
 ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)
 ![rust](https://img.shields.io/badge/built%20with-Rust-orange)
-![rust](https://img.shields.io/github/downloads/FrancescoCoding/Throttle/total)
+![rust](https://img.shields.io/github/downloads/TTLLSSFF/Throttle/total)
 [![buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/franwbu)
 
 
@@ -67,7 +67,7 @@ https://github.com/user-attachments/assets/9413bec4-a48a-41c2-9e75-7e6207d80d4f
 ## Download
 
 Prebuilt Windows binaries are available on the
-[Releases page](https://github.com/FrancescoCoding/Throttle/releases).
+[Releases page](https://github.com/TTLLSSFF/Throttle/releases).
 Three builds are published for each release:
 
 - `Throttle-vX.Y.Z-windows-x64-setup.exe` — run it to install Throttle into

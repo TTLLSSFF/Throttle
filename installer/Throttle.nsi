@@ -13,7 +13,7 @@
 
 !define PRODUCT_NAME "Throttle"
 !define PRODUCT_PUBLISHER "Francesco Gruosso"
-!define PRODUCT_WEB_SITE "https://github.com/FrancescoCoding/Throttle"
+!define PRODUCT_WEB_SITE "https://github.com/TTLLSSFF/Throttle"
 !define PRODUCT_EXE "throttle.exe"
 !define REG_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Throttle"
 !define REG_APP "Software\Throttle"

@@ -20,6 +20,7 @@ mod gui;
 mod i18n;
 mod icon;
 mod plot;
+mod repo;
 mod settings;
 mod single_instance;
 mod theme;

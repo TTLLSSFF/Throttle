@@ -42,7 +42,7 @@ fn history_choices() -> [(usize, Tr); 4] {
 const LINE_WIDTH_CHOICES: [(f32, &str); 3] = [(1.0, "1"), (2.0, "2"), (3.0, "3")];
 
 /// Project links used by the Help menu and the About dialog.
-const REPO_URL: &str = env!("CARGO_PKG_REPOSITORY");
+const REPO_URL: &str = crate::repo::URL;
 /// Where to support the project, linked from Help and About.
 const SUPPORT_URL: &str = "https://buymeacoffee.com/franwbu";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
