@@ -20,11 +20,21 @@ fi
 
 # NSIS is a native Windows binary: it needs Windows paths.
 winpath() {
+  local path="$1"
   if command -v cygpath >/dev/null 2>&1; then
-    cygpath -w "$1"
-  else
-    printf '%s' "$1"
+    cygpath -w "$path"
+    return
   fi
+  # Git Bash ships cygpath; portables like niubash do not, so translate the
+  # common /c/... mount point here. NSIS would read a leading /d as a define.
+  case "$path" in
+    /[A-Za-z]/*)
+      local drive="${path:1:1}"
+      printf '%s:' "${drive^^}"
+      printf '%s' "${path:2}" | sed 's|/|\\|g'
+      ;;
+    *) printf '%s' "$path" ;;
+  esac
 }
 
 find_makensis() {
@@ -54,9 +64,12 @@ find_makensis() {
 # A BOM-less script is decoded with the system code page by NSIS, which turns
 # the Chinese strings into mojibake. Refuse to compile such a script.
 require_bom() {
-  local file="$1" bom
-  bom="$(head -c 3 "$file" | od -An -tx1 | tr -d ' \n')"
-  if [[ "$bom" != "efbbbf" ]]; then
+  local file="$1" bom expected
+  # Compare the three raw bytes directly: od/xxd are missing from some
+  # Windows bash distributions.
+  bom="$(head -c 3 "$file")"
+  expected="$(printf '\357\273\277')"
+  if [[ "$bom" != "$expected" ]]; then
     echo "error: $file must be UTF-8 with a BOM" >&2
     return 1
   fi
@@ -79,6 +92,14 @@ stage_payload() {
 
 write_sha256() {
   local file="$1" hash
-  hash="$(sha256sum "$file" | cut -d' ' -f1)"
+  if command -v sha256sum >/dev/null 2>&1; then
+    hash="$(sha256sum "$file" | cut -d' ' -f1)"
+  elif command -v certutil >/dev/null 2>&1; then
+    hash="$(certutil -hashfile "$(winpath "$file")" SHA256 | sed -n '2p' | tr -d ' \r')"
+    hash="${hash,,}"
+  else
+    echo "error: no SHA-256 tool (sha256sum or certutil)" >&2
+    return 1
+  fi
   printf '%s  %s\n' "$hash" "$(basename "$file")" > "$file.sha256"
 }
