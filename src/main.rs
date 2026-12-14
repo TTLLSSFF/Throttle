@@ -15,7 +15,7 @@ mod appnames;
 mod appnames_data;
 mod autostart;
 mod backend;
-mod fonts;
+mod finish_watch;
 mod gui;
 mod i18n;
 mod icon;
@@ -137,8 +137,10 @@ fn main() -> eframe::Result {
     }
 
     let settings = settings::load();
-    // Everything drawn from here on reads the language from this global.
-    i18n::set_language(settings.language);
+    // The interface language has to be settled before anything draws: the
+    // backend's failure report and the error window are built from it, and
+    // both happen before the first frame.
+    i18n::apply_stored(&settings.language);
     // The startup task passes --tray; "Start minimised" covers manual launches.
     // A relaunch after an in-app update (--wait-pid) always shows the window,
     // so the user sees the update finish.
@@ -202,7 +204,7 @@ fn main() -> eframe::Result {
             eframe::run_native(
                 "Throttle error",
                 native_options,
-                Box::new(move |_cc| Ok(Box::new(gui::ErrorApp::new(message.clone())))),
+                Box::new(move |cc| Ok(Box::new(gui::ErrorApp::new(&cc.egui_ctx, message.clone())))),
             )
         }
     }

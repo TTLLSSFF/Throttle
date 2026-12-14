@@ -37,6 +37,9 @@ https://github.com/user-attachments/assets/9413bec4-a48a-41c2-9e75-7e6207d80d4f
 - Right-click any process to set a download limit, set an upload limit, block,
   unblock, or remove its rule.
 - Rate editor uses a number field plus a unit dropdown (B/s, KB/s, MB/s, GB/s).
+- Experimental: right-click a process and pick "When transfer finishes..." to
+  shut down, sleep or hibernate the PC once its download, upload or both have
+  gone quiet, with a countdown to cancel.
 - System tray icon, with optional minimise to tray, close to tray, start
   minimised, and launch at Windows startup (Settings menu). Startup uses a
   Task Scheduler logon task, since Windows skips Run-key entries that need
@@ -44,12 +47,13 @@ https://github.com/user-attachments/assets/9413bec4-a48a-41c2-9e75-7e6207d80d4f
 - Optional colour themes (Themes menu): editor and community palettes, import
   of any editor colour theme JSON, Customise (corners, density, scale, fonts,
   accents) and View (columns, plot, always on top, compact). Stock by default.
-- Localized interface: English and Simplified Chinese, chosen in Settings >
-  Language or following the Windows display language. Known applications are
-  shown by a friendly name from a bundled dictionary (with each executable's
-  version resource as a fallback), so the table reads "谷歌浏览器" instead of
-  "chrome.exe"; the filter matches the friendly name, the file name and the
-  full path.
+- Interface language: English and Simplified Chinese in Customise,
+  following Windows by default; the strings live in one table, so adding a
+  language is a row and a column rather than a code change. Known
+  applications are shown by a friendly name from a bundled dictionary (with
+  each executable's version resource as a fallback), so the table reads
+  "谷歌浏览器" instead of "chrome.exe"; the filter matches the friendly name,
+  the file name and the full path.
 - Filter box above the table (Ctrl+F) and an Active chip that hides idle
   processes. The window size and position, panel
   sizes, column widths and sort order are remembered across restarts.
@@ -154,9 +158,15 @@ not exist. See
 
 Throttle must run as Administrator, because WinDivert can only open its device
 from an elevated process. The embedded manifest requests elevation, so Windows
-shows a UAC prompt on launch. If the backend can't start (not elevated, or the
-WinDivert files are missing), the app opens a small window explaining the error
-instead of exiting silently.
+shows a UAC prompt on launch. If the backend can't start (not elevated, the
+driver blocked, or the WinDivert files missing), the app opens a small window
+explaining the error instead of exiting silently.
+
+On work or managed computers, endpoint security or a driver policy can stop
+the WinDivert driver from loading even when Throttle is running as
+Administrator. Windows reports this as "access denied" too. The error window
+says which case it is; if the driver is blocked, your IT team has to allow
+`WinDivert64.sys`.
 
 ## Antivirus note
 
@@ -166,6 +176,13 @@ flag it heuristically. The files vendored here come from the official signed
 WinDivert 2.2.2 release. If your AV quarantines `WinDivert64.sys` or
 `WinDivert.dll`, verify them against the official distribution at
 <https://reqrypt.org/windivert.html> and allow-list them if you trust the source.
+
+Some products block the driver without quarantining anything. With Bitdefender
+installed, Throttle fails to start with "SYS driver file not found" even though
+the file is there, and adding the folder to Bitdefender's exceptions does not
+help (see [#18](https://github.com/FrancescoCoding/Throttle/issues/18)).
+Throttle cannot work around that: it only runs once the security product allows
+the driver or is removed.
 
 ## VPNs and web-filtering proxies
 

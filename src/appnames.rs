@@ -18,7 +18,7 @@ use std::sync::{LazyLock, Mutex};
 
 use crate::appnames_data;
 use crate::backend::synthetic;
-use crate::i18n;
+use crate::i18n::Lang;
 
 /// Executable path (lower-cased) to the name its version resource carries.
 /// `None` records "asked already, nothing usable", so a probe runs once.
@@ -27,24 +27,31 @@ static VERSION_NAMES: LazyLock<Mutex<HashMap<String, Option<String>>>> =
 
 /// The name to show in the process table.
 pub fn display(exe: &str) -> String {
+    display_in(exe, Lang::current())
+}
+
+/// [`display`] in an explicit language, so a test never depends on the
+/// process-wide setting.
+pub fn display_in(exe: &str, lang: Lang) -> String {
     if exe == synthetic::UNKNOWN_EXE {
-        return i18n::t("Unknown traffic", "未知流量").to_string();
+        return synthetic::display_name_in(exe, lang);
     }
-    if let Some(name) = known(exe) {
+    if let Some(name) = known_in(exe, lang) {
         return name;
     }
     if let Some(name) = version_name(exe) {
         return name;
     }
-    synthetic::display_name(exe)
+    synthetic::display_name_in(exe, lang)
 }
 
-/// The curated name for this executable, in the active language, if it is one
-/// of the applications in the dictionary.
-pub fn known(exe: &str) -> Option<String> {
+/// The curated name for this executable, in an explicit language.
+pub fn known_in(exe: &str, lang: Lang) -> Option<String> {
     let file = file_name(exe).to_lowercase();
-    appnames_data::lookup(&file)
-        .map(|(english, chinese)| i18n::pick(i18n::language(), english, chinese).to_string())
+    appnames_data::lookup(&file).map(|(english, chinese)| match lang {
+        Lang::En => english.to_string(),
+        Lang::ZhCn => chinese.to_string(),
+    })
 }
 
 /// Everything the filter box should match against: the friendly name, the
@@ -201,18 +208,21 @@ mod tests {
     fn known_applications_are_named_in_the_interface_language() {
         // The global language is English until the app starts, so tests are
         // stable without touching it.
-        assert_eq!(known("chrome.exe").as_deref(), Some("Google Chrome"));
         assert_eq!(
-            known("C:\\Program Files\\Google\\Chrome\\chrome.exe").as_deref(),
+            known_in("chrome.exe", Lang::En).as_deref(),
             Some("Google Chrome")
         );
-        assert_eq!(known("zzz-unknown-app.exe"), None);
+        assert_eq!(
+            known_in("C:\\Program Files\\Google\\Chrome\\chrome.exe", Lang::ZhCn).as_deref(),
+            Some("谷歌浏览器")
+        );
+        assert_eq!(known_in("zzz-unknown-app.exe", Lang::En), None);
     }
 
     #[test]
     fn unknown_traffic_is_labelled_not_shown_as_a_sentinel() {
-        assert_eq!(display(synthetic::UNKNOWN_EXE), "Unknown traffic");
-        assert_eq!(display(synthetic::SYSTEM_EXE), "System");
+        assert_eq!(display_in(synthetic::UNKNOWN_EXE, Lang::En), "Unknown");
+        assert_eq!(display_in(synthetic::SYSTEM_EXE, Lang::ZhCn), "系统");
     }
 
     #[test]

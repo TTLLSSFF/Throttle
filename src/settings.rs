@@ -13,7 +13,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::appearance::Appearance;
 use crate::backend::rules::config_dir;
-use crate::i18n::Language;
 use crate::theme::{self, CustomTheme};
 
 /// User preferences for window, tray and theme. The tray flags default to
@@ -31,9 +30,12 @@ pub struct Settings {
     /// Colour theme id (see `theme`). Kept as stored even if unknown, so a
     /// newer build's palette survives a downgrade; `theme::apply` falls back.
     pub theme: String,
-    /// Interface language. `Auto` follows the Windows display language; an
-    /// unknown stored value also means `Auto`, so it can never break loading.
-    pub language: Language,
+    /// Interface language: a language id, or `system` to follow Windows.
+    ///
+    /// Its own setting rather than part of `Appearance`, so "Reset to
+    /// defaults" (which resets the look) does not also switch the language
+    /// back on someone.
+    pub language: String,
     /// Corner rounding, density, scale, fonts and accent overrides.
     pub appearance: Appearance,
     /// Table columns, plot style, always on top and compact mode.
@@ -153,7 +155,7 @@ impl Default for Settings {
             close_to_tray: false,
             start_minimized: false,
             theme: theme::DEFAULT_ID.to_string(),
-            language: Language::default(),
+            language: "system".to_string(),
             appearance: Appearance::default(),
             view: View::default(),
             table: Table::default(),
@@ -225,25 +227,6 @@ mod tests {
     }
 
     #[test]
-    fn language_round_trips_and_unknown_follows_system() {
-        let settings = Settings {
-            language: Language::Chinese,
-            ..Settings::default()
-        };
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"language\":\"chinese\""));
-        let back: Settings = serde_json::from_str(&json).unwrap();
-        assert_eq!(back.language, Language::Chinese);
-
-        // A missing or unknown value means "follow the system" rather than an
-        // error, so a file from another build never breaks loading.
-        let back: Settings = serde_json::from_str(r#"{"language": "klingon"}"#).unwrap();
-        assert_eq!(back.language, Language::Auto);
-        let back: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(back.language, Language::Auto);
-    }
-
-    #[test]
     fn missing_theme_defaults_to_system() {
         let back: Settings =
             serde_json::from_str(r#"{"minimize_to_tray": true, "close_to_tray": false}"#).unwrap();
@@ -295,6 +278,46 @@ mod tests {
         assert_eq!(restored.source, theme::Source::Custom);
         assert_eq!(restored.accents, palette.accents);
         assert_eq!(restored.bg, palette.bg);
+    }
+
+    /// A settings file from before the interface could be translated has no
+    /// `language`, and must follow Windows rather than pinning English.
+    #[test]
+    fn missing_language_follows_the_system() {
+        let back: Settings = serde_json::from_str(r#"{"theme": "nord"}"#).unwrap();
+        assert_eq!(back.language, "system");
+        assert!(crate::i18n::Lang::resolve(&back.language) == crate::i18n::Lang::detect_system());
+    }
+
+    #[test]
+    fn a_chosen_language_is_explicit() {
+        let back: Settings = serde_json::from_str(r#"{"language": "zh-CN"}"#).unwrap();
+        assert_eq!(back.language, "zh-CN");
+        assert!(crate::i18n::Lang::from_id(&back.language) == Some(crate::i18n::Lang::ZhCn));
+    }
+
+    /// The language is a setting of its own, not part of the appearance: it has
+    /// to survive a round trip through `settings.json` on its own, and a default
+    /// `Appearance` must not be able to override it.
+    #[test]
+    fn the_language_is_its_own_setting() {
+        let settings = Settings {
+            language: "zh-CN".to_string(),
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.language, "zh-CN");
+        // A default appearance carries no language of its own to override it with.
+        assert_eq!(back.appearance, Appearance::default());
+    }
+
+    /// A file written before the language existed follows Windows.
+    #[test]
+    fn a_file_without_a_language_follows_windows() {
+        let back: Settings = serde_json::from_str("{\"theme\": \"nord\"}").unwrap();
+        assert_eq!(back.language, "system");
+        assert_eq!(crate::i18n::Lang::from_id(&back.language), None);
     }
 
     #[test]
